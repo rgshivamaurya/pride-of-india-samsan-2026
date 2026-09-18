@@ -85,8 +85,8 @@ export default function Hero() {
           </p>
 
           <h1 className="mt-6">
-            <span className="font-hindi block text-5xl leading-tight font-bold text-gold-gradient drop-shadow-[0_4px_30px_rgba(0,0,0,0.6)] sm:text-7xl">
-              ॥ प्राइड ऑफ इंडिया ॥
+            <span className="font-display block text-5xl leading-tight font-bold tracking-[0.06em] text-gold-gradient drop-shadow-[0_4px_30px_rgba(0,0,0,0.6)] sm:text-7xl">
+              ॥ PRIDE OF INDIA ॥
             </span>
             <span className="font-hindi mt-2 block text-3xl font-medium text-ivory-50 sm:text-5xl">
               सम्मान समारोह 2026
