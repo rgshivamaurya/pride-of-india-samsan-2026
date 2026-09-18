@@ -1,0 +1,228 @@
+import {
+  Award,
+  Mic,
+  HeartHandshake,
+  Users,
+  GraduationCap,
+  Rocket,
+  Megaphone,
+  FlaskConical,
+  Building2,
+  Leaf,
+  HeartPulse,
+  Flower2,
+  Clapperboard,
+  Newspaper,
+  Palette,
+  Music4,
+  Trophy,
+  ShieldCheck,
+  Landmark,
+  Crown,
+} from 'lucide-react'
+
+export const CATEGORY_GROUPS = [
+  {
+    id: 'youth-leadership',
+    title: 'Youth & Leadership',
+    hindi: 'युवा एवं नेतृत्व',
+    description: 'Voices that move rooms, leaders who move communities.',
+    accent: 'Saffron',
+    categories: [
+      {
+        no: 1,
+        title: 'Youth Icon of the Year (MYAS)',
+        tag: 'Youth Leadership',
+        description: 'For an outstanding young leader shaping youth discourse nationally.',
+        icon: Award,
+      },
+      {
+        no: 2,
+        title: 'Best Public Speaker / Orator of the Year',
+        tag: 'Public Speaking',
+        description: 'For command over stage, language and ideas that inspire action.',
+        icon: Mic,
+      },
+      {
+        no: 3,
+        title: 'Young Social Worker / Changemaker of the Year',
+        tag: 'Social Impact',
+        description: 'For grassroots work that creates measurable change in lives.',
+        icon: HeartHandshake,
+      },
+      {
+        no: 4,
+        title: 'Youth Empowerment Leader of the Year',
+        tag: 'Youth Empowerment',
+        description: 'For building platforms, movements or mentorship for young India.',
+        icon: Users,
+      },
+    ],
+  },
+  {
+    id: 'education-startup',
+    title: 'Education & Startup',
+    hindi: 'शिक्षा एवं स्टार्टअप',
+    description: 'Teachers, founders and builders of new knowledge economies.',
+    accent: 'Gold',
+    categories: [
+      {
+        no: 5,
+        title: 'Young Educator / Coach of the Year',
+        tag: 'Education',
+        description: 'For transforming learning outcomes for students and aspirants.',
+        icon: GraduationCap,
+      },
+      {
+        no: 6,
+        title: 'Young Entrepreneur / Startup Founder of the Year',
+        tag: 'Entrepreneurship',
+        description: 'For building ventures with courage, jobs and innovation.',
+        icon: Rocket,
+      },
+      {
+        no: 7,
+        title: 'Education Influencer of the Year',
+        tag: 'Digital Education',
+        description: 'For making quality learning accessible to millions online.',
+        icon: Megaphone,
+      },
+      {
+        no: 8,
+        title: 'Innovator of the Year (Science & Tech)',
+        tag: 'Innovation',
+        description: 'For breakthrough thinking in science, tech and research.',
+        icon: FlaskConical,
+      },
+    ],
+  },
+  {
+    id: 'social-impact',
+    title: 'Social Impact & Service',
+    hindi: 'समाज सेवा एवं प्रभाव',
+    description: '“सेवा ही साधना” — organisations and individuals serving Bharat.',
+    accent: 'Green',
+    categories: [
+      {
+        no: 9,
+        title: 'Best NGO / Social Organization of the Year',
+        tag: 'Institution',
+        description: 'For an organisation delivering sustained community impact.',
+        icon: Building2,
+      },
+      {
+        no: 10,
+        title: 'Environment & Sustainability Champion',
+        tag: 'Environment',
+        description: 'For protecting nature — rivers, soil, air and future.',
+        icon: Leaf,
+      },
+      {
+        no: 11,
+        title: 'Healthcare & Seva Warrior of the Year',
+        tag: 'Healthcare',
+        description: 'For selfless service in health, care and crisis response.',
+        icon: HeartPulse,
+      },
+      {
+        no: 12,
+        title: 'Nari Shakti — Women Empowerment Icon',
+        tag: 'Women Empowerment',
+        description: 'For leadership advancing dignity and opportunity for women.',
+        icon: Flower2,
+      },
+    ],
+  },
+  {
+    id: 'art-culture',
+    title: 'Art, Culture & Media',
+    hindi: 'कला, संस्कृति एवं मीडिया',
+    description: 'Storytellers and culture-keepers carrying Kashi to the world.',
+    accent: 'Maroon',
+    categories: [
+      {
+        no: 13,
+        title: 'Best Content Creator / Influencer of the Year',
+        tag: 'Digital Influence',
+        description: 'For purposeful content that informs, uplifts and inspires.',
+        icon: Clapperboard,
+      },
+      {
+        no: 14,
+        title: 'Journalism & Media Excellence Award',
+        tag: 'Journalism',
+        description: 'For fearless, factual and responsible storytelling.',
+        icon: Newspaper,
+      },
+      {
+        no: 15,
+        title: 'Art, Culture & Literature Icon (Kashi Special)',
+        tag: 'Kashi Special',
+        description: 'For preserving and reimagining Indian art, literature, heritage.',
+        icon: Palette,
+      },
+      {
+        no: 16,
+        title: 'Best Performing Artist (Music / Dance / Theatre)',
+        tag: 'Performing Arts',
+        description: 'For mastery on stage that moves hearts across generations.',
+        icon: Music4,
+      },
+    ],
+  },
+  {
+    id: 'special',
+    title: 'Special Pride of India Categories',
+    hindi: 'विशेष सम्मान श्रेणियाँ',
+    description: 'The highest honours — service, valour, city pride and legacy.',
+    accent: 'Tricolor',
+    categories: [
+      {
+        no: 17,
+        title: 'Sports Icon of the Year',
+        tag: 'Sports',
+        description: 'For discipline, glory and inspiration through sport.',
+        icon: Trophy,
+      },
+      {
+        no: 18,
+        title: 'Civil Services / Jai Hind Pride Award',
+        tag: 'Army / Police / Admin',
+        description: 'For exemplary service in administration and uniformed forces.',
+        icon: ShieldCheck,
+      },
+      {
+        no: 19,
+        title: 'Kashi Gaurav Samman — Pride of Varanasi',
+        tag: 'Pride of Varanasi',
+        description: 'For sons and daughters carrying the glory of Kashi worldwide.',
+        icon: Landmark,
+      },
+      {
+        no: 20,
+        title: 'Bharat Gaurav — Lifetime Achievement / Special Jury Award',
+        tag: 'Jury Honour',
+        description: 'Reserved by the jury for a lifetime of exceptional contribution.',
+        icon: Crown,
+      },
+    ],
+  },
+]
+
+export const ALL_CATEGORIES_FLAT = CATEGORY_GROUPS.flatMap((g) =>
+  g.categories.map((c) => ({ ...c, group: g.title })),
+)
+
+export const NAV_LINKS = [
+  { label: 'About', href: '#about' },
+  { label: 'Categories', href: '#categories' },
+  { label: 'Nominees', href: '#nominee' },
+  { label: 'Nominate', href: '#nominate' },
+  { label: 'Contact', href: '#contact' },
+]
+
+export const TRUST_STATS = [
+  { value: '20', label: 'Award Categories' },
+  { value: '1', label: 'National Youth Recognition Platform' },
+  { value: '1', label: 'Grand Ceremony in Kashi' },
+]

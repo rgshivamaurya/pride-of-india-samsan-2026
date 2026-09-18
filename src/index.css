@@ -1,0 +1,187 @@
+@import "tailwindcss";
+
+@theme {
+  --color-maroon-950: #2a0404;
+  --color-maroon-900: #3d0606;
+  --color-maroon-800: #5c0a0a;
+  --color-maroon-700: #7a1010;
+  --color-maroon-600: #96201a;
+  --color-gold-300: #ecd27a;
+  --color-gold-400: #e0be55;
+  --color-gold-500: #d4af37;
+  --color-gold-600: #b08d2a;
+  --color-ivory-50: #fdfaf2;
+  --color-ivory-100: #faf6ec;
+  --color-ivory-200: #f3ead3;
+  --color-ink-900: #1c1410;
+  --color-ink-700: #3d342c;
+  --color-ink-500: #6b5f52;
+  --font-display: "Cormorant Garamond", "Tiro Devanagari Hindi", Georgia, serif;
+  --font-hindi: "Tiro Devanagari Hindi", "Noto Sans Devanagari", Georgia, serif;
+  --font-sans: "Manrope", "Noto Sans Devanagari", ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-sans);
+  background: var(--color-ivory-50);
+  color: var(--color-ink-900);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+.font-hindi {
+  font-family: var(--font-hindi);
+}
+
+::selection {
+  background: #d4af37;
+  color: #2a0404;
+}
+
+/* Cinematic grain + glow helpers */
+.hero-vignette {
+  background:
+    radial-gradient(ellipse 90% 60% at 50% 110%, rgba(212, 175, 55, 0.22), transparent 60%),
+    linear-gradient(180deg, rgba(26, 4, 4, 0.62) 0%, rgba(60, 8, 8, 0.72) 45%, rgba(42, 4, 4, 0.94) 100%);
+}
+
+.gold-hairline {
+  background: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.9), transparent);
+  height: 1px;
+}
+
+.tricolor-bar {
+  background: linear-gradient(90deg, #ff9933 0 33.3%, #f8f8f8 33.3% 66.6%, #138808 66.6% 100%);
+}
+
+.text-gold-gradient {
+  background: linear-gradient(100deg, #f5e3a3 0%, #d4af37 35%, #f9efc4 55%, #c39a2b 80%, #f0d67c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.card-sheen {
+  position: relative;
+  overflow: hidden;
+}
+.card-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 40%, rgba(212, 175, 55, 0.14) 50%, transparent 60%);
+  transform: translateX(-120%);
+  transition: transform 0.9s ease;
+  pointer-events: none;
+}
+.card-sheen:hover::after {
+  transform: translateX(120%);
+}
+
+/* Kashi skyline silhouette (pure CSS/SVG backdrop, replaceable with photo) */
+.kashi-sky {
+  background:
+    radial-gradient(ellipse 70% 45% at 50% 0%, rgba(255, 170, 60, 0.35), transparent 65%),
+    radial-gradient(ellipse 55% 35% at 78% 20%, rgba(255, 120, 40, 0.22), transparent 70%),
+    linear-gradient(180deg, #2b0a12 0%, #5c0a0a 34%, #8a2b12 55%, #c97a2b 72%, #e8b34b 85%, #f4d47c 100%);
+}
+
+.ganga-shimmer {
+  background: linear-gradient(180deg, rgba(244, 212, 124, 0.55), rgba(92, 10, 10, 0.35) 60%, rgba(42, 4, 4, 0.85));
+}
+
+@keyframes drift {
+  0% { transform: translate3d(0, 0, 0) scale(1.05); }
+  50% { transform: translate3d(-1.5%, -1%, 0) scale(1.1); }
+  100% { transform: translate3d(0, 0, 0) scale(1.05); }
+}
+.animate-drift {
+  animation: drift 26s ease-in-out infinite;
+}
+
+@keyframes float-particle {
+  0% { transform: translateY(0); opacity: 0; }
+  12% { opacity: 0.9; }
+  100% { transform: translateY(-46vh); opacity: 0; }
+}
+
+@keyframes scroll-dot {
+  0% { transform: translateY(0); opacity: 1; }
+  70% { transform: translateY(16px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 0; }
+}
+.animate-scroll-dot {
+  animation: scroll-dot 2.2s ease-in-out infinite;
+}
+
+/* Focus visibility */
+:where(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid #d4af37;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .animate-drift, .animate-scroll-dot { animation: none !important; }
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar { width: 11px; }
+::-webkit-scrollbar-track { background: #2a0404; }
+::-webkit-scrollbar-thumb { background: linear-gradient(#d4af37, #7a1010); border-radius: 8px; }
+
+/* NextBiz Digital credit pill — animated 3D button */
+@keyframes credit-border {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+.credit-frame {
+  border-radius: 9999px;
+  padding: 1.5px;
+  background: linear-gradient(110deg, #22c55e, #3b82f6, #f97316, #a855f7, #22c55e);
+  background-size: 300% 300%;
+  animation: credit-border 6s ease infinite;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
+}
+.credit-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  max-width: 100%;
+  gap: 0.35rem;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #0c1a33 0%, #060c18 100%);
+  padding: 0.65rem 1.4rem;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -3px 8px rgba(0, 0, 0, 0.65);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease, filter 0.3s ease;
+}
+.credit-pill:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 -3px 8px rgba(0, 0, 0, 0.65),
+    0 8px 30px rgba(59, 130, 246, 0.35),
+    0 8px 30px rgba(249, 115, 22, 0.25);
+}
+.credit-pill:active {
+  transform: translateY(1px) scale(0.99);
+}
+.credit-pill-sm {
+  padding: 0.45rem 1rem;
+}
