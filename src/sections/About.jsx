@@ -69,7 +69,7 @@ export function TrustStrip() {
   return (
     <section aria-label="Key facts" className="relative bg-maroon-950 py-12 sm:py-14">
       <div className="gold-hairline absolute inset-x-0 top-0" aria-hidden="true" />
-      <div className="mx-auto grid max-w-5xl grid-cols-2 items-start gap-x-4 gap-y-10 px-4 text-center sm:px-6 lg:grid-cols-3 lg:px-4 [&>*:last-child]:col-span-2 lg:[&>*:last-child]:col-span-1">
+      <div className="mx-auto grid max-w-7xl grid-cols-2 items-start gap-x-4 gap-y-10 px-4 text-center sm:px-6 lg:grid-cols-5 lg:px-4 [&>*:last-child]:col-span-2 lg:[&>*:last-child]:col-span-1">
         {TRUST_STATS.map((s, i) => (
           <Reveal key={s.label} delay={i * 90} className="flex flex-col items-center">
             <p className="font-display text-3xl leading-none font-semibold tracking-wide whitespace-nowrap text-gold-gradient lining-nums tabular-nums sm:text-5xl">
@@ -81,7 +81,7 @@ export function TrustStrip() {
               )}
               {s.suffix}
             </p>
-            <p className="mx-auto mt-3 text-xs font-bold tracking-[0.12em] text-ivory-100/80 uppercase lg:text-[11px] lg:tracking-[0.04em] lg:whitespace-nowrap">
+            <p className="mx-auto mt-3 text-xs font-bold tracking-[0.12em] text-ivory-100/80 uppercase lg:text-[10px] lg:tracking-[0.06em] lg:whitespace-nowrap">
               {s.label}
             </p>
           </Reveal>

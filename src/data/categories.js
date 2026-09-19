@@ -31,7 +31,7 @@ export const CATEGORY_GROUPS = [
     categories: [
       {
         no: 1,
-        title: 'Youth Icon of the Year (MYAS)',
+        title: 'Most Influential Youth of The Year 2026',
         tag: 'Youth Leadership',
         description: 'For an outstanding young leader shaping youth discourse nationally.',
         icon: Award,
@@ -223,6 +223,8 @@ export const NAV_LINKS = [
 
 export const TRUST_STATS = [
   { value: '20', label: 'Award Categories' },
-  { value: '1', label: 'National Youth Recognition Platform' },
+  { value: '1', label: 'National Youth Platform' },
   { value: '1', label: 'Grand Ceremony in Kashi' },
+  { value: '2 NOV', label: 'Grand Ceremony' },
+  { value: 'Varanasi', label: 'Host City' },
 ]

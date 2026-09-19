@@ -10,7 +10,12 @@
  * locally so the form can still be previewed.
  */
 
-const ENDPOINT = import.meta.env.VITE_NOMINATION_ENDPOINT
+// Public append-only receiver (Apps Script "Anyone" access — no secret in the
+// browser by design). Env var wins when set (e.g. Vercel dashboard); the
+// fallback keeps production working even if the env var is missing.
+const FALLBACK_ENDPOINT =
+  'https://script.google.com/macros/s/AKfycbxjfnCcy5yxZNoO0VKWQoSfWJEaVskKv8tuCK30--zrjOEPtoJrGY7sQrkzk5sw49HbLQ/exec'
+const ENDPOINT = import.meta.env.VITE_NOMINATION_ENDPOINT || FALLBACK_ENDPOINT
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 const PHONE_RE = /^[6-9]\d{9}$/
