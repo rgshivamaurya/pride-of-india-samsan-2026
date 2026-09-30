@@ -56,7 +56,7 @@ nothing is sent). No API keys or secrets live in the frontend code.
 
 1. Open the Google Sheet → **Extensions → Apps Script**.
 2. Paste `apps-script/Code.gs` → Save.
-3. Put this header in row 1 of the first sheet tab (11 columns):
+3. Put this header in row 1 of the **nominee: registration leads** tab (11 columns):
    `Submitted At | Reference ID | Full Name | Mobile / WhatsApp | Email | City / District | Category | Achievements | Work Link | Source | Email Sent`
 4. **Deploy → New deployment → Web app** → Execute as *Me*, access *Anyone* → Deploy.
 5. Copy the `/exec` URL into `.env` (locally) and into Vercel env vars (production).

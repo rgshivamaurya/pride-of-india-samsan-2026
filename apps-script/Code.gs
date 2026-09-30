@@ -3,10 +3,10 @@
  * --------------------------------------------------------------------------------------------
  * SETUP / UPDATE:
  * 1. Sheet → Extensions → Apps Script → paste this whole file → Save.
- * 2. Row 1 of the FIRST sheet tab must be (11 columns):
+ * 2. Row 1 of the "nominee: registration leads" tab must be (11 columns):
  *    Submitted At | Reference ID | Full Name | Mobile / WhatsApp | Email |
  *    City / District | Category | Achievements | Work Link | Source | Email Sent
- *    (If your sheet has only 10 columns, just add "Email Sent" in K1.)
+ *    (If it has only 10 columns, just add "Email Sent" in K1 of THAT tab.)
  * 3. Deploy → Manage deployments → pencil → Version: **New version** →
  *    Execute as: Me · Who has access: Anyone → Deploy.
  *    ⚠️ Without "New version" the OLD code stays live.
@@ -37,6 +37,9 @@
 
 const NOTIFY_EMAIL = 'chhatrasansaduttarpradesh@gmail.com';
 const REQUIRED_FIELDS = ['fullName', 'phone', 'category'];
+// Leads ALWAYS go to this tab (matched case-insensitively; falls back to the
+// first tab only if no tab matches). Rename-safe: ignores extra spaces/case.
+const LEADS_SHEET_NAME = 'nominee: registration leads';
 
 // Optional free backup destinations — leave '' to skip.
 const BACKUP_SHEET_ID = '';
@@ -47,6 +50,17 @@ function json(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(
     ContentService.MimeType.JSON
   );
+}
+
+/** The leads tab, found by name (case/space-insensitive), else first tab. */
+function leadsSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheets = ss.getSheets();
+  const want = String(LEADS_SHEET_NAME).toLowerCase().trim();
+  for (let i = 0; i < sheets.length; i++) {
+    if (String(sheets[i].getName()).toLowerCase().trim() === want) return sheets[i];
+  }
+  return sheets[0];
 }
 
 /** 0-based index into column B (Reference ID), or -1. */
@@ -158,7 +172,7 @@ function doPost(e) {
       return json({ ok: false, error: 'Missing fields: ' + missing.join(', ') });
     }
 
-    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+    const sheet = leadsSheet();
     const existing = findRowIndex(sheet, d.referenceId);
 
     // Idempotent retry: row exists → heal the email flag instead of duplicating.
@@ -212,7 +226,7 @@ function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.action === 'check' && p.referenceId) {
     try {
-      const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+    const sheet = leadsSheet();
       const idx = findRowIndex(sheet, p.referenceId);
       const emailed =
         idx !== -1
