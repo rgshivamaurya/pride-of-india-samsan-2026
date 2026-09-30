@@ -61,6 +61,38 @@ nothing is sent). No API keys or secrets live in the frontend code.
 4. **Deploy → New deployment → Web app** → Execute as *Me*, access *Anyone* → Deploy.
 5. Copy the `/exec` URL into `.env` (locally) and into Vercel env vars (production).
 
+### Updating the script later (critical)
+
+After changing `Code.gs`, the live URL keeps serving the OLD code until you ship a
+new version: **Deploy → Manage deployments → ✏️ → Version: New version → Deploy.**
+Skipping this is the #1 cause of "form shows success but nothing arrives".
+
+### Lead pipeline reliability (v2)
+
+- Every submit is **verified**: the site re-checks the Sheet for the Reference ID
+  and retries once automatically — success is confirmed, never assumed.
+- Retries are idempotent: the script skips duplicate Reference IDs, so resends
+  never create double rows.
+- If delivery can't be confirmed, the lead is saved in a **localStorage outbox**,
+  auto-retried on next visit / reconnect, with on-screen **Retry** + **WhatsApp
+  fallback** (`WHATSAPP_FALLBACK_NUMBER` in `nominationService.js`).
+- Email is best-effort inside the script: Gmail quota errors can no longer block
+  the Sheet row.
+
+### Recovering missed leads
+
+- **Apps Script → Executions (clock icon):** every POST/GET of the last ~30 days
+  with error text. Failed executions here = requests arrived but the script
+  threw (fix shown inline).
+- **No executions at all** = requests never reached Google (site was in demo
+  mode or offline) — those leads never left visitors' browsers and cannot be
+  recovered centrally.
+- **Sheet → Version history:** check whether rows arrived and were deleted.
+- **Gmail → Spam + script owner's inbox:** Google emails the owner on repeated
+  failures; notification mails sometimes land in spam.
+- Vercel hosts a static build — it keeps no submission logs, so there is nothing
+  to recover on the hosting side.
+
 ## Deploying on Vercel
 
 1. Push this folder as its own GitHub repo (see below).

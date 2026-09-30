@@ -1,7 +1,7 @@
-import { useMemo, useRef, useState } from 'react'
-import { BadgeCheck, CheckCircle2, Loader2, Send, ShieldCheck, TriangleAlert } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { BadgeCheck, CheckCircle2, Loader2, MessageCircle, RotateCcw, Send, ShieldCheck, TriangleAlert } from 'lucide-react'
 import { ALL_CATEGORIES_FLAT } from '../data/categories.js'
-import { countWords, submitNomination, validateNomination } from '../services/nominationService.js'
+import { countWords, flushOutbox, getOutbox, submitNomination, validateNomination } from '../services/nominationService.js'
 import { Reveal, SectionHeading } from '../components/ui.jsx'
 
 const INITIAL = {
@@ -46,7 +46,24 @@ export default function NominationForm() {
   const [status, setStatus] = useState('idle') // idle | sending | success | error
   const [referenceId, setReferenceId] = useState('')
   const [failMsg, setFailMsg] = useState('')
+  const [queuedInfo, setQueuedInfo] = useState(null)
+  const [pendingCount, setPendingCount] = useState(0)
   const abortRef = useRef(null)
+
+  // Auto-flush any leads saved on this device by an earlier failed attempt.
+  useEffect(() => {
+    let cancelled = false
+    if (getOutbox().length > 0) {
+      flushOutbox()
+        .then((left) => {
+          if (!cancelled) setPendingCount(left)
+        })
+        .catch(() => {})
+    }
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const words = useMemo(() => countWords(values.achievements), [values.achievements])
   const wordsLeft = 200 - words
@@ -63,7 +80,7 @@ export default function NominationForm() {
   }
 
   async function onSubmit(e) {
-    e.preventDefault()
+    e?.preventDefault?.()
     const errs = validateNomination(values)
     setErrors(errs)
     setTouched({ fullName: true, phone: true, email: true, city: true, category: true, achievements: true })
@@ -74,13 +91,23 @@ export default function NominationForm() {
     if (status === 'sending') return
     setStatus('sending')
     setFailMsg('')
+    setQueuedInfo(null)
     abortRef.current?.abort()
     abortRef.current = new AbortController()
     try {
       const res = await submitNomination(values, { signal: abortRef.current.signal })
-      setReferenceId(res.referenceId || '')
-      setStatus('success')
-      document.getElementById('nominate-success')?.focus()
+      if (res.ok) {
+        setReferenceId(res.referenceId || '')
+        setPendingCount(getOutbox().length)
+        setStatus('success')
+        document.getElementById('nominate-success')?.focus()
+      } else {
+        setQueuedInfo(res)
+        setFailMsg(res.message)
+        setPendingCount(res.pending ?? getOutbox().length)
+        setStatus('error')
+        document.getElementById('nominate-alert')?.focus()
+      }
     } catch (err) {
       if (err?.name === 'AbortError') return
       setFailMsg('Something interrupted your submission. Please check your connection and try again.')
@@ -94,6 +121,8 @@ export default function NominationForm() {
     setTouched({})
     setStatus('idle')
     setReferenceId('')
+    setFailMsg('')
+    setQueuedInfo(null)
   }
 
   return (
@@ -303,8 +332,49 @@ export default function NominationForm() {
                   </div>
 
                   {status === 'error' && (
-                    <p role="alert" className="mt-5 rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
-                      {failMsg}
+                    <div
+                      id="nominate-alert"
+                      role="alert"
+                      tabIndex={-1}
+                      className={`mt-5 rounded-xl px-4 py-3 outline-none ${
+                        queuedInfo ? 'bg-amber-50 ring-1 ring-amber-300' : 'bg-red-50'
+                      }`}
+                    >
+                      <p className={`text-sm font-semibold ${queuedInfo ? 'text-amber-900' : 'text-red-700'}`}>
+                        {failMsg}
+                      </p>
+                      {queuedInfo && (
+                        <>
+                          <p className="mt-1 text-xs text-amber-800">
+                            Ref: <strong>{queuedInfo.referenceId}</strong> · Saved on this device ·
+                            auto-sync on · {pendingCount} pending
+                          </p>
+                          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                            <button
+                              type="button"
+                              onClick={() => onSubmit()}
+                              className="inline-flex items-center justify-center gap-2 rounded-full bg-maroon-800 px-5 py-2.5 text-xs font-extrabold tracking-widest text-gold-300 uppercase transition hover:bg-maroon-700"
+                            >
+                              <RotateCcw className="h-3.5 w-3.5" /> Retry now
+                            </button>
+                            <a
+                              href={queuedInfo.whatsappUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center justify-center gap-2 rounded-full bg-[#25d366] px-5 py-2.5 text-xs font-extrabold tracking-widest text-white uppercase transition hover:brightness-95"
+                            >
+                              <MessageCircle className="h-3.5 w-3.5" /> Send on WhatsApp
+                            </a>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  )}
+
+                  {pendingCount > 0 && status !== 'success' && status !== 'error' && (
+                    <p className="mt-5 rounded-xl bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-900 ring-1 ring-amber-200">
+                      {pendingCount} nomination{pendingCount > 1 ? 's' : ''} saved on this device{' '}
+                      {pendingCount > 1 ? 'are' : 'is'} syncing automatically.
                     </p>
                   )}
 
