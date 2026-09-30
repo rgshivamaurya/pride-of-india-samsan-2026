@@ -43,10 +43,11 @@ export default function NominationForm() {
   const [values, setValues] = useState(INITIAL)
   const [errors, setErrors] = useState({})
   const [touched, setTouched] = useState({})
-  const [status, setStatus] = useState('idle') // idle | sending | success | error
+  const [status, setStatus] = useState('idle') // idle | sending | success | partial | error
   const [referenceId, setReferenceId] = useState('')
   const [failMsg, setFailMsg] = useState('')
   const [queuedInfo, setQueuedInfo] = useState(null)
+  const [partialInfo, setPartialInfo] = useState(null)
   const [pendingCount, setPendingCount] = useState(0)
   const abortRef = useRef(null)
 
@@ -96,11 +97,21 @@ export default function NominationForm() {
     abortRef.current = new AbortController()
     try {
       const res = await submitNomination(values, { signal: abortRef.current.signal })
-      if (res.ok) {
+      if (res.ok && res.fullyDelivered) {
+        setQueuedInfo(null)
+        setPartialInfo(null)
         setReferenceId(res.referenceId || '')
         setPendingCount(getOutbox().length)
         setStatus('success')
         document.getElementById('nominate-success')?.focus()
+      } else if (res.ok) {
+        // Sheet saved, Gmail missing — saved but NOT success.
+        setQueuedInfo(null)
+        setPartialInfo(res)
+        setReferenceId(res.referenceId || '')
+        setPendingCount(getOutbox().length)
+        setStatus('partial')
+        document.getElementById('nominate-partial')?.focus()
       } else {
         setQueuedInfo(res)
         setFailMsg(res.message)
@@ -123,6 +134,7 @@ export default function NominationForm() {
     setReferenceId('')
     setFailMsg('')
     setQueuedInfo(null)
+    setPartialInfo(null)
   }
 
   return (
@@ -172,7 +184,37 @@ export default function NominationForm() {
           {/* Form card */}
           <Reveal delay={120}>
             <div className="rounded-3xl border border-gold-500/30 bg-white p-6 shadow-[0_25px_70px_rgba(92,10,10,0.12)] sm:p-9">
-              {status === 'success' ? (
+              {status === 'partial' && partialInfo ? (
+                <div id="nominate-partial" tabIndex={-1} className="flex flex-col items-center gap-4 py-8 text-center outline-none">
+                  <span className="grid h-20 w-20 place-items-center rounded-full bg-amber-50 ring-8 ring-amber-100">
+                    <TriangleAlert className="h-10 w-10 text-amber-600" />
+                  </span>
+                  <h3 className="font-display text-3xl font-semibold text-maroon-800">Saved — one step left</h3>
+                  <p className="max-w-md text-sm leading-relaxed text-ink-500">
+                    Your nomination is <strong>saved in our records</strong> (Ref:{' '}
+                    <strong className="text-maroon-800">{partialInfo.referenceId}</strong>), but our
+                    email alert failed — so this is <strong>not marked successful yet</strong>.
+                    Please confirm instantly on WhatsApp so your details are never missed.
+                  </p>
+                  <div className="flex flex-wrap justify-center gap-3">
+                    <a
+                      href={partialInfo.whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 rounded-full bg-[#25d366] px-8 py-3.5 text-sm font-extrabold tracking-widest text-white uppercase shadow-lg transition hover:-translate-y-0.5 hover:brightness-95"
+                    >
+                      <MessageCircle className="h-4 w-4" /> Confirm on WhatsApp
+                    </a>
+                    <button
+                      type="button"
+                      onClick={reset}
+                      className="rounded-full border-2 border-maroon-800 px-6 py-3 text-xs font-extrabold tracking-widest text-maroon-800 uppercase transition hover:bg-maroon-800 hover:text-gold-300"
+                    >
+                      Nominate Another Person
+                    </button>
+                  </div>
+                </div>
+              ) : status === 'success' ? (
                 <div id="nominate-success" tabIndex={-1} className="flex flex-col items-center gap-4 py-8 text-center outline-none">
                   <span className="grid h-20 w-20 place-items-center rounded-full bg-green-50 ring-8 ring-green-100">
                     <CheckCircle2 className="h-10 w-10 text-green-700" />

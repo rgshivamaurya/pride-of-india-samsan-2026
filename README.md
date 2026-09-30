@@ -56,8 +56,8 @@ nothing is sent). No API keys or secrets live in the frontend code.
 
 1. Open the Google Sheet → **Extensions → Apps Script**.
 2. Paste `apps-script/Code.gs` → Save.
-3. Put this header in row 1 of the first sheet tab:
-   `Submitted At | Reference ID | Full Name | Mobile / WhatsApp | Email | City / District | Category | Achievements | Work Link | Source`
+3. Put this header in row 1 of the first sheet tab (11 columns):
+   `Submitted At | Reference ID | Full Name | Mobile / WhatsApp | Email | City / District | Category | Achievements | Work Link | Source | Email Sent`
 4. **Deploy → New deployment → Web app** → Execute as *Me*, access *Anyone* → Deploy.
 5. Copy the `/exec` URL into `.env` (locally) and into Vercel env vars (production).
 
@@ -67,17 +67,39 @@ After changing `Code.gs`, the live URL keeps serving the OLD code until you ship
 new version: **Deploy → Manage deployments → ✏️ → Version: New version → Deploy.**
 Skipping this is the #1 cause of "form shows success but nothing arrives".
 
-### Lead pipeline reliability (v2)
+### Lead pipeline reliability (v3 — delivery-gated)
 
-- Every submit is **verified**: the site re-checks the Sheet for the Reference ID
-  and retries once automatically — success is confirmed, never assumed.
-- Retries are idempotent: the script skips duplicate Reference IDs, so resends
-  never create double rows.
-- If delivery can't be confirmed, the lead is saved in a **localStorage outbox**,
-  auto-retried on next visit / reconnect, with on-screen **Retry** + **WhatsApp
-  fallback** (`WHATSAPP_FALLBACK_NUMBER` in `nominationService.js`).
-- Email is best-effort inside the script: Gmail quota errors can no longer block
-  the Sheet row.
+Strict rules, enforced by the site + script together:
+- Sheet row + Gmail **both proven** → SUCCESS screen.
+- Sheet row saved, Gmail failed → "Saved, confirm on WhatsApp" screen
+  (explicitly NOT success) with one-tap WhatsApp redirect.
+- No Sheet row → UNSUCCESSFUL screen + WhatsApp redirect. Nothing is ever
+  silently marked successful.
+
+Mechanics:
+- Every submit is **verified** in the Sheet by Reference ID, with one auto-retry.
+- Retries are idempotent (duplicate IDs skipped; a missing email is healed
+  instead of duplicating the row).
+- Unconfirmed leads persist in a **localStorage outbox**, auto-flush on next
+  visit / reconnect, with on-screen **Retry** + **WhatsApp** buttons.
+- The WhatsApp message carries the FULL lead details, so no data is lost even
+  if Sheet + email both die. Redirect number: `WHATSAPP_FALLBACK_NUMBER`
+  in `nominationService.js` (currently Vishal Mishra).
+- Email is isolated: Gmail quota errors can never block the Sheet row, and the
+  row records YES/NO in the "Email Sent" column.
+
+### Free backup dataset (5 layers, zero cost)
+
+1. Primary Google Sheet (always).
+2. **Backup Google Sheet mirror** — create any second spreadsheet free, paste its
+   ID into `BACKUP_SHEET_ID` in `Code.gs`. Every lead is copied there too.
+3. Gmail notification (always, best-effort).
+4. **Telegram instant alert** — free: message @BotFather → /newbot → token;
+   message the bot once → read your chat id at
+   `https://api.telegram.org/bot<TOKEN>/getUpdates` → set `TELEGRAM_BOT_TOKEN`
+   + `TELEGRAM_CHAT_ID` in `Code.gs`. Every lead pings your phone instantly,
+   and chat history is a searchable backup.
+5. Visitor browser outbox (auto-retry layer).
 
 ### Recovering missed leads
 
