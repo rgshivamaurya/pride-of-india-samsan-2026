@@ -7,16 +7,17 @@
  *  - No Sheet row                      → UNSUCCESSFUL screen + WhatsApp redirect.
  *  Nothing is ever marked successful unless the server proves it.
  *
- * FLOW per submission:
+ * STRATEGY per submission:
  *  1. Persist payload to a localStorage outbox FIRST (crash-proof).
- *  2. POST to Apps Script (Sheet row → Gmail → backup Sheet → Telegram).
- *  3. VERIFY via GET ?action=check&referenceId= → { found, emailed }.
- *     One automatic retry. Retries are safe: the server skips duplicate IDs
- *     and heals a missing email instead of duplicating rows.
+ *  2. PATH A — readable POST: full server truth incl. the Gmail flag.
+ *  3. PATH B — opaque POST + GET ?action=check verification (fallback for
+ *     environments where the readable response is blocked).
  *  4. Unconfirmed → lead stays queued (auto-flush on next visit / online),
  *     UI offers Retry + instant WhatsApp send carrying the FULL lead details.
+ *  Retries are safe: the server skips duplicate Reference IDs and heals a
+ *  missing email instead of duplicating rows.
  *
- * FREE BACKUP DATASET (all free, all automatic once configured in Code.gs):
+ * FREE BACKUP DATASET (all free, automatic once configured in Code.gs):
  *  primary Sheet → backup Sheet mirror → Gmail → Telegram alert → browser outbox.
  */
 
@@ -28,6 +29,7 @@ const OUTBOX_KEY = 'poi_nomination_outbox_v1'
 // Vishal Mishra (President) — all failure/partial WhatsApp redirects go here.
 const WHATSAPP_FALLBACK_NUMBER = '916287904596'
 const CHECK_TIMEOUT_MS = 12000
+const POST_TIMEOUT_MS = 25000
 const SOURCE = 'prideofindia.delhichhatrasansad.com'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
@@ -124,51 +126,120 @@ export function whatsappLinkFor(p) {
   return `https://wa.me/${WHATSAPP_FALLBACK_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`
 }
 
-/* ---------- Network: POST + verified GET check ---------- */
+/* ---------- Network ---------- */
 
-async function postLead(payload, signal) {
-  await fetch(ENDPOINT, {
-    method: 'POST',
-    mode: 'no-cors',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(payload),
-    signal,
-  })
+function throwIfAborted(signal) {
+  if (signal?.aborted) throw new DOMException('Aborted', 'AbortError')
 }
 
-/**
- * Server truth: { found, emailed } | null (check unreachable — not failure).
- */
-async function verifyStatus(referenceId) {
+/** fetch with timeout honouring an outer AbortSignal. */
+async function fetchWithTimeout(url, options, timeoutMs, outerSignal) {
   const ctrl = new AbortController()
-  const t = setTimeout(() => ctrl.abort(), CHECK_TIMEOUT_MS)
+  const t = setTimeout(() => ctrl.abort(), timeoutMs)
+  const onAbort = () => ctrl.abort()
+  outerSignal?.addEventListener('abort', onAbort)
   try {
-    const res = await fetch(
-      `${ENDPOINT}?action=check&referenceId=${encodeURIComponent(referenceId)}`,
-      { signal: ctrl.signal },
-    )
-    if (!res.ok) return { found: false, emailed: false }
-    const text = await res.text()
-    let data
-    try {
-      data = JSON.parse(text)
-    } catch {
-      // Old script version (no doGet → serves an HTML page). v1 is proven to
-      // save + email, so accept delivery instead of crying wolf or duplicating.
-      if (/<html/i.test(text)) return { found: true, emailed: true, legacy: true }
-      return null
-    }
-    return { found: data && data.found === true, emailed: data && data.emailed === true }
-  } catch {
-    return null
+    return await fetch(url, { ...options, signal: ctrl.signal })
   } finally {
     clearTimeout(t)
+    outerSignal?.removeEventListener('abort', onAbort)
   }
 }
 
-async function postAndVerify(payload, signal) {
-  await postLead(payload, signal)
-  return verifyStatus(payload.referenceId)
+/** Opaque fire-and-forget POST (no readable response by design). */
+async function postOpaque(payload, signal) {
+  await fetchWithTimeout(
+    ENDPOINT,
+    {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload),
+    },
+    POST_TIMEOUT_MS,
+    signal,
+  )
+}
+
+/**
+ * Server truth via GET check: { found, emailed }.
+ * Anything unreadable (HTML error pages, blocks) → { found:false, emailed:false }
+ * — an unconfirmed lead is NEVER treated as delivered.
+ */
+async function checkStatus(referenceId, signal) {
+  try {
+    const res = await fetchWithTimeout(
+      `${ENDPOINT}?action=check&referenceId=${encodeURIComponent(referenceId)}`,
+      {},
+      CHECK_TIMEOUT_MS,
+      signal,
+    )
+    if (!res.ok) return { found: false, emailed: false }
+    const data = await res.json()
+    return {
+      found: data && data.found === true,
+      emailed: data && data.emailed === true,
+    }
+  } catch {
+    return { found: false, emailed: false }
+  }
+}
+
+/**
+ * One delivery attempt. Returns:
+ *  { found, emailed, via } on server contact, or null on transport failure.
+ *  Throws only when the caller aborted.
+ */
+async function deliverOnce(payload, signal) {
+  // PATH A — readable POST: full truth incl. the Gmail flag.
+  try {
+    const res = await fetchWithTimeout(
+      ENDPOINT,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload),
+      },
+      POST_TIMEOUT_MS,
+      signal,
+    )
+    const data = await res.json()
+    if (data && data.ok === true) {
+      return {
+        found: true,
+        // v1 scripts predate the emailed flag; v1 is proven to send it.
+        emailed: data.emailed !== false,
+        via: 'post',
+      }
+    }
+    return {
+      found: false,
+      emailed: false,
+      via: 'post',
+      serverError: (data && data.error) || 'Server rejected the submission',
+    }
+  } catch (err) {
+    throwIfAborted(signal)
+    // PATH B — opaque POST + independent GET verification.
+    try {
+      await postOpaque(payload, signal)
+      let st = await checkStatus(payload.referenceId, signal)
+      if (st.found !== true) {
+        await postOpaque(payload, signal)
+        st = await checkStatus(payload.referenceId, signal)
+      }
+      return { ...st, via: 'check' }
+    } catch (err2) {
+      throwIfAborted(signal)
+      return null
+    }
+  }
+}
+
+async function deliverWithRetry(payload, signal) {
+  let r = await deliverOnce(payload, signal)
+  if (r === null) r = await deliverOnce(payload, signal) // one transport retry
+  return r
 }
 
 /** Re-send everything stuck in the outbox. Returns remaining count. */
@@ -176,12 +247,8 @@ export async function flushOutbox(signal) {
   const pending = getOutbox()
   for (const payload of pending) {
     try {
-      let st = await postAndVerify(payload, signal)
-      if (!st || st.found !== true) {
-        await postLead(payload, signal)
-        st = await verifyStatus(payload.referenceId)
-      }
-      if (st && st.found === true) dequeueLead(payload.referenceId)
+      const r = await deliverWithRetry(payload, signal)
+      if (r && r.found === true) dequeueLead(payload.referenceId)
     } catch {
       /* keep queued — will retry on next visit / reconnect */
     }
@@ -220,15 +287,10 @@ export async function submitNomination(values, { signal } = {}) {
   const whatsappUrl = whatsappLinkFor(payload)
 
   try {
-    // 2. Send + verify, with one automatic retry.
-    let st = await postAndVerify(payload, signal)
-    if (!st || st.found !== true) {
-      await postLead(payload, signal)
-      st = await verifyStatus(payload.referenceId)
-    }
+    const r = await deliverWithRetry(payload, signal)
 
-    // 3a. Sheet + Gmail both proven → SUCCESS.
-    if (st && st.found === true && st.emailed === true) {
+    // 2a. Sheet + Gmail both proven → SUCCESS.
+    if (r && r.found === true && r.emailed === true) {
       dequeueLead(payload.referenceId)
       return {
         ok: true,
@@ -238,8 +300,8 @@ export async function submitNomination(values, { signal } = {}) {
       }
     }
 
-    // 3b. Sheet row proven, Gmail missing → SAVED-but-partial (NOT success).
-    if (st && st.found === true) {
+    // 2b. Sheet row proven, Gmail missing → SAVED-but-partial (NOT success).
+    if (r && r.found === true) {
       dequeueLead(payload.referenceId)
       return {
         ok: true,
@@ -253,16 +315,18 @@ export async function submitNomination(values, { signal } = {}) {
       }
     }
 
-    // 3c. No Sheet row → UNSUCCESSFUL. Lead stays queued for auto-retry.
+    // 2c. No Sheet row → UNSUCCESSFUL. Lead stays queued for auto-retry.
     return {
       ok: false,
       queued: true,
-      unverified: st === null,
       referenceId: payload.referenceId,
       whatsappUrl,
       pending: getOutbox().length,
+      serverError: (r && r.serverError) || '',
       message:
-        'Unsuccessful — your nomination did not reach our records. It is saved on this device and will auto-send, but please also send it instantly on WhatsApp so your details are never lost.',
+        'Unsuccessful — your nomination did not reach our records.' +
+        ((r && r.serverError) ? ` Reason: ${r.serverError}.` : '') +
+        ' It is saved on this device and will auto-send, but please also send it instantly on WhatsApp so your details are never lost.',
     }
   } catch (err) {
     if (err?.name === 'AbortError') throw err
